@@ -110,6 +110,7 @@ textarea.in{resize:vertical;line-height:1.5}
 }
 /* recipes */
 #v-recipes{
+#view{display:flex;flex-direction:column;gap:18px}
 .filters{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:0;background:var(--well);padding:6px 12px;min-height:40px;cursor:pointer;font-size:14px}
 .chip[aria-pressed=true]{background:var(--fuel);color:var(--on)}
@@ -262,7 +263,7 @@ textarea.in{resize:vertical;line-height:1.5}
     <h1>Pocket Notes</h1>
     <button class="btn solid px" style="--c:var(--water)" id="newBtn" type="button">+ New note</button>
   </div>
-  <div class="app" id="app">
+  <div class="app" id="napp">
     <aside class="side panel px">
       <input class="in" id="q" type="search" placeholder="Search notes" aria-label="Search notes">
       <div class="list" id="list" role="list"></div>
@@ -399,7 +400,7 @@ function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(
 
 {
 const APPS=[
- {name:'Exercise Tracker',desc:'Quests, food, water and your hero.',url:'https://claude.ai/artifact/UHVmLYt8okmT3xunLfVhRk',ext:1,c:'var(--train)',icon:['......x','.....x.','x...x..','.x.x...','..x....','.x.x...','x......']},
+ {name:'Exercise Tracker',desc:'Quests, food, water and your hero.',url:'https://claude.ai/artifact/UHVmLYt8okmT3xunLfVhRk#quest',ext:1,c:'var(--train)',icon:['......x','.....x.','x...x..','.x.x...','..x....','.x.x...','x......']},
  {name:'Notes',desc:'Quick notes that save as you type.',url:'#notes',c:'var(--water)',icon:['xxxxx..','x...xx.','x.....x','x.xxx.x','x.....x','x.xxx.x','xxxxxxx']},
  {name:'Recipe Book',desc:'Your recipes, with servings that scale.',url:'#recipes',c:'var(--fuel)',icon:['.x.x.x.','.x.x.x.','.......','xxxxxxx','x.....x','.x...x.','..xxx..']},
  {name:'Cully TV',desc:'Only the creators you like to watch.',url:'#tv',c:'var(--heart)',icon:['.x...x.','..x.x..','xxxxxxx','x.....x','x.....x','x.....x','xxxxxxx']},
@@ -437,7 +438,7 @@ function renderEd(){
   <textarea class="in" id="bIn" placeholder="Start writing…" aria-label="Note"></textarea>`;
   $('#tIn').value=n.title;$('#bIn').value=n.body;
 }
-function render(){renderList();renderEd();$('#app').classList.toggle('reading',!!cur);}
+function render(){renderList();renderEd();$('#napp').classList.toggle('reading',!!cur);}
 function open(id){cur=id;render();}
 function create(){if(!loaded)return;const n={id:uid(),title:'',body:'',t:Date.now(),pin:0};notes.push(n);q='';$('#q').value='';open(n.id);persist();$('#tIn').focus();}
 function toast(msg){$('#toastTxt').textContent=msg;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').hidden=true;},6000);}
@@ -513,13 +514,13 @@ function readView(r){
 function editView(r){
   r=r||{name:'',cat:'Dinner',time:'',serves:'',ing:[],steps:[],notes:''};
   return `<form class="panel px" id="form" style="--c:var(--fuel)" novalidate><h2 class="title">${cur?'Edit recipe':'New recipe'}</h2><div class="form">
-  <div class="fld full"><label class="lbl" for="fN">Name</label><input class="in" id="fN" maxlength="80" value="${esc(r.name)}" placeholder="Grandma's chili"></div>
-  <div class="fld"><label class="lbl" for="fC">Category</label><select class="in" id="fC">${CATS.map(c=>`<option ${c===r.cat?'selected':''}>${c}</option>`).join('')}</select></div>
-  <div class="fld"><label class="lbl" for="fT">Time</label><input class="in" id="fT" maxlength="30" value="${esc(r.time)}" placeholder="45 min"></div>
-  <div class="fld"><label class="lbl" for="fS">Serves</label><input class="in" id="fS" inputmode="numeric" maxlength="3" value="${esc(r.serves)}" placeholder="4"></div>
-  <div class="fld full"><label class="lbl" for="fI">Ingredients, one per line (start with the amount so it scales)</label><textarea class="in" id="fI" rows="7" placeholder="1 lb ground beef&#10;2 cans kidney beans&#10;1 1/2 tsp cumin">${esc(r.ing.join('\n'))}</textarea></div>
-  <div class="fld full"><label class="lbl" for="fP">Steps, one per line</label><textarea class="in" id="fP" rows="7" placeholder="Brown the beef in a large pot.&#10;Add beans and spices, simmer 30 minutes.">${esc(r.steps.join('\n'))}</textarea></div>
-  <div class="fld full"><label class="lbl" for="fO">Notes (optional)</label><textarea class="in" id="fO" rows="2" placeholder="Better the next day.">${esc(r.notes)}</textarea></div>
+  <div class="fld full"><label class="lbl" for="rN">Name</label><input class="in" id="rN" maxlength="80" value="${esc(r.name)}" placeholder="Grandma's chili"></div>
+  <div class="fld"><label class="lbl" for="rC">Category</label><select class="in" id="rC">${CATS.map(c=>`<option ${c===r.cat?'selected':''}>${c}</option>`).join('')}</select></div>
+  <div class="fld"><label class="lbl" for="rT">Time</label><input class="in" id="rT" maxlength="30" value="${esc(r.time)}" placeholder="45 min"></div>
+  <div class="fld"><label class="lbl" for="rS">Serves</label><input class="in" id="rS" inputmode="numeric" maxlength="3" value="${esc(r.serves)}" placeholder="4"></div>
+  <div class="fld full"><label class="lbl" for="rI">Ingredients, one per line (start with the amount so it scales)</label><textarea class="in" id="rI" rows="7" placeholder="1 lb ground beef&#10;2 cans kidney beans&#10;1 1/2 tsp cumin">${esc(r.ing.join('\n'))}</textarea></div>
+  <div class="fld full"><label class="lbl" for="rP">Steps, one per line</label><textarea class="in" id="rP" rows="7" placeholder="Brown the beef in a large pot.&#10;Add beans and spices, simmer 30 minutes.">${esc(r.steps.join('\n'))}</textarea></div>
+  <div class="fld full"><label class="lbl" for="rO">Notes (optional)</label><textarea class="in" id="rO" rows="2" placeholder="Better the next day.">${esc(r.notes)}</textarea></div>
   </div><p class="err" id="err" role="status"></p><div class="top"><button class="btn solid px" style="--c:var(--fuel)" type="submit">Save recipe</button><button class="btn" type="button" data-cancel>Cancel</button></div></form>`;
 }
 function render(){
@@ -548,9 +549,9 @@ $('#view').addEventListener('click',e=>{
 });
 $('#view').addEventListener('submit',e=>{
   e.preventDefault();const v=id=>$(id).value.trim();const lines=id=>$(id).value.split('\n').map(s=>s.trim()).filter(Boolean);
-  if(!v('#fN')){$('#err').textContent='Give the recipe a name.';$('#fN').focus();return;}
-  const s=parseInt(v('#fS'),10);
-  const data={name:v('#fN'),cat:$('#fC').value,time:v('#fT'),serves:s>0?Math.min(s,99):0,ing:lines('#fI'),steps:lines('#fP'),notes:v('#fO')};
+  if(!v('#rN')){$('#err').textContent='Give the recipe a name.';$('#rN').focus();return;}
+  const s=parseInt(v('#rS'),10);
+  const data={name:v('#rN'),cat:$('#rC').value,time:v('#rT'),serves:s>0?Math.min(s,99):0,ing:lines('#rI'),steps:lines('#rP'),notes:v('#rO')};
   let r=recipes.find(x=>x.id===cur);
   if(r)Object.assign(r,data);else{r={id:uid(),fav:0,...data};recipes.push(r);}
   persist();go('read',r.id);
