@@ -410,8 +410,28 @@ const APPS=[
 ];
 const px=(rows,size,fill)=>{let s='';rows.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]!=='.')s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${fill[r[x]]||fill.x}"/>`;});return `<svg width="${rows[0].length*size}" height="${rows.length*size}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;};
 document.getElementById('apps').innerHTML=APPS.map(a=>`<a class="app" style="--c:${a.c}" href="${a.url}"${a.ext?' target="_blank" rel="noopener"':''}><span class="ico">${px(a.icon,9,{x:'#131726'})}</span><span><h2>${a.name}</h2><p>${a.desc}</p></span><span class="go" data-stat="${a.key}">${a.ext?'Opens its own page ›':'Open ›'}</span></a>`).join('');
-const BUDDY=['....oooooo....','..oollllllloo..','.ollllllllllo.','olllwwllwwlllo','ollleellleello','ollllllllllllo','ollllllmmllllo','.ollllllllllo.','..oooooooooo..','...oo....oo...'];
-document.getElementById('buddy').innerHTML=px(BUDDY.map(r=>r.slice(0,14)),7,{o:'#1b1f2e',l:'#8691ff',w:'#ffffff',e:'#1b1f2e',m:'#f0717d',x:'#8691ff'});
+/* a different little creature greets you every visit */
+const CREATURES=[
+ {k:'blob',r:['....oooooo....','..oollllllloo..','.ollllllllllo.','olllwwllwwlllo','ollleellleello','ollllllllllllo','ollllllmmllllo','.ollllllllllo.','..oooooooooo..','...oo....oo...']},
+ {k:'ghost',r:['....oooooo....','..ooaalllllo..','.oalllllllllo.','.ollwwllwwllo.','.olleellleelo.','.ollllllllllo.','.olllllmmlllo.','.ollllllllllo.','.olloollolloo.','.oo..oo..oo...']},
+ {k:'cat',r:['.oo........oo.','oloo......oolo','ollooooooollo.','ollllllllllllo','ollwwllllwwllo','olleelllleello','ollllllmllllo.','olllmllllmlllo','.ollllllllllo.','..oooooooooo..','..ol.o..o.lo..','..oo......oo..']},
+ {k:'sprout',r:['......aa......','.....aaaa.....','......oo......','....oooooo....','..oollllllloo.','.ollllllllllo.','ollwwllllwwllo','olleelllleello','ollllmmmmllllo','.ollllllllllo.','..oooooooooo..']},
+ {k:'bat',r:['o............o','oo...oooo...oo','olo.ollllo.olo','ollooollllooll','ollllwwllwwllo','.olllellelllo.','..ollllmmllo..','...ooolllooo..','.....oooo.....']},
+ {k:'robot',r:['......aa......','......oo......','..oooooooooo..','..olllllllllo.','..olwwllllwwlo','..oleellllelo.','..ollllllllllo','..ollmmmmmmlo.','..oooooooooo..','...oaao..oaao.','...oooo..oooo.']},
+ {k:'frog',r:['..ooo....ooo..','.owweo..oewwo.','.owweooooewwo.','.oollllllllo..','ollllllllllllo','ollmlllllllmlo','olllmmmmmmlllo','.ollllllllllo.','..oo.oooo.oo..']},
+ {k:'bunny',r:['...oo....oo...','..olao..oalo..','..olao..oalo..','..olao..oalo..','..oooooooooo..','.ollllllllllo.','ollwwllllwwllo','olleelllleello','ollllllmllllo.','.ollllmmmlllo.','..oooooooooo..']}
+];
+const HUES=[['#8691ff','#5f6ad6'],['#5fcf9f','#3f9a72'],['#ebbb5c','#b88c32'],['#f0717d','#c04a58'],['#ec8fc4','#b9609a'],['#55c3cb','#36939a'],['#5aa9e6','#3a7fb8'],['#b58cf0','#8862c4'],['#f29a5c','#c0703a']];
+const NAMES=['Pip','Bixby','Mochi','Nugget','Pebble','Zuzu','Tater','Biscuit','Waffles','Gizmo','Noodle','Sprocket','Juniper','Pickles','Turnip','Momo'];
+const KIND={blob:'blob',ghost:'ghost',cat:'cat',sprout:'sprout',bat:'bat',robot:'robot',frog:'frog',bunny:'bunny'};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+let lastK='';try{lastK=localStorage.getItem('pb-last-buddy')||'';}catch(e){}
+const pool=CREATURES.filter(c=>c.k!==lastK);
+const cr=rnd(pool), hue=rnd(HUES), bname=rnd(NAMES);
+try{localStorage.setItem('pb-last-buddy',cr.k);}catch(e){}
+const W=Math.max(...cr.r.map(r=>r.length));
+document.getElementById('buddy').innerHTML=px(cr.r.map(r=>r.padEnd(W,'.')),7,{o:'#1b1f2e',l:hue[0],d:hue[1],a:cr.k==='sprout'?'#5fae6e':cr.k==='bunny'?'#ec8fc4':hue[1],w:'#ffffff',e:'#1b1f2e',m:'#f0717d',x:hue[0]});
+document.getElementById('buddy').title=bname+' the '+KIND[cr.k];
 const h=new Date().getHours();
 const greet=h<5?'Hey, night owl':h<12?'Good morning':h<17?'Good afternoon':'Good evening';
 document.getElementById('hi').textContent=greet+'!';
@@ -423,7 +443,7 @@ document.addEventListener('pb-stat',e=>{const d=e.detail||{};if(d.key&&d.text)se
 function trackerStat(){const lv=document.getElementById('lv'),st=document.getElementById('streak');if(!lv||!st||!document.getElementById('app'))return;const s=+st.textContent||0;setStat('tracker','Level '+lv.textContent+(s?' · '+s+'-day streak':''));}
 addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#')trackerStat();});
 setTimeout(trackerStat,1500);setTimeout(trackerStat,5000);
-const lines=['Pick an app','Ready when you are','Let\'s go!','What\'s the plan?'];
+const lines=['I\'m '+bname+' the '+KIND[cr.k]+'!','Hi! I\'m '+bname+'.',bname+' here. Pick an app!','I\'m '+bname+'. Let\'s go!'];
 document.getElementById('bubble').textContent=lines[Math.floor(Math.random()*lines.length)];
 }
 
