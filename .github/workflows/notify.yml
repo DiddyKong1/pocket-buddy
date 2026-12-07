@@ -1,0 +1,22 @@
+# Sends a phone notification through ntfy.sh when Pocket Buddy's helper asks for one.
+# The topic travels in the dispatch payload and is masked, so it never shows in logs.
+name: notify
+on:
+  repository_dispatch:
+    types: [notify]
+permissions: {}
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send
+        run: |
+          TOPIC=$(jq -r '.client_payload.topic // empty' "$GITHUB_EVENT_PATH")
+          echo "::add-mask::$TOPIC"
+          [ -n "$TOPIC" ] || { echo "no topic"; exit 1; }
+          TITLE=$(jq -r '.client_payload.title // "Pocket Buddy"' "$GITHUB_EVENT_PATH")
+          MSG=$(jq -r '.client_payload.message // empty' "$GITHUB_EVENT_PATH")
+          TAGS=$(jq -r '.client_payload.tags // ""' "$GITHUB_EVENT_PATH")
+          CLICK=$(jq -r '.client_payload.click // ""' "$GITHUB_EVENT_PATH")
+          curl -sS --fail -o /dev/null -H "Title: $TITLE" -H "Tags: $TAGS" ${CLICK:+-H "Click: $CLICK"} -d "$MSG" "https://ntfy.sh/$TOPIC"
+          echo "sent"
