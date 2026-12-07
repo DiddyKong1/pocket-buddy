@@ -74,7 +74,9 @@ textarea.in{resize:vertical;line-height:1.5}
 .app h2{font-size:clamp(22px,4vw,28px)}
 .app p{color:var(--muted);font-size:14px;margin-top:4px}
 .app .go{position:absolute;right:14px;bottom:10px;font-family:var(--fd);color:var(--c);font-size:15px}
-.app:last-child:nth-child(odd){grid-column:1/-1}
+.app:first-child{grid-column:1/-1;min-height:170px}
+.app:first-child .ico{width:104px;height:104px}
+.app .go b{font-weight:500}
 .foot{text-align:center;color:var(--muted);font-size:13px}
 @media (max-width:560px){.apps{grid-template-columns:1fr}.app{min-height:120px;padding:16px}.ico{width:72px;height:72px}.bubble{display:none}}
 }
@@ -253,7 +255,7 @@ textarea.in{resize:vertical;line-height:1.5}
     <span class="bubble" id="bubble">Pick an app</span>
   </header>
   <nav class="apps" aria-label="Apps" id="apps"></nav>
-  <p class="foot">Use ‹ Hub in any app to come back here. Your Exercise Tracker opens on Claude.</p>
+  <p class="foot">Tap ‹ Hub, or swipe in from the left edge on a phone, to come back here.</p>
 </main>
 </section>
 <section class="view" id="v-notes" data-title="Pocket Notes" hidden>
@@ -400,18 +402,27 @@ function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(
 
 {
 const APPS=[
- {name:'Exercise Tracker',desc:'Quests, food, water and your hero.',url:'https://claude.ai/artifact/UHVmLYt8okmT3xunLfVhRk#quest',ext:1,c:'var(--train)',icon:['......x','.....x.','x...x..','.x.x...','..x....','.x.x...','x......']},
- {name:'Notes',desc:'Quick notes that save as you type.',url:'#notes',c:'var(--water)',icon:['xxxxx..','x...xx.','x.....x','x.xxx.x','x.....x','x.xxx.x','xxxxxxx']},
- {name:'Recipe Book',desc:'Your recipes, with servings that scale.',url:'#recipes',c:'var(--fuel)',icon:['.x.x.x.','.x.x.x.','.......','xxxxxxx','x.....x','.x...x.','..xxx..']},
- {name:'Cully TV',desc:'Only the creators you like to watch.',url:'#tv',c:'var(--heart)',icon:['.x...x.','..x.x..','xxxxxxx','x.....x','x.....x','x.....x','xxxxxxx']},
- {name:'Block Brawl',desc:'Clear rows to punch the monster.',url:'#game',c:'var(--xp)',icon:['xx.....','xx.....','xxxx...','xxxx.xx','..xx.xx','xxxxxxx','xxxxxxx']}
+ {key:'tracker',name:'Exercise Tracker',desc:'Quests, food, water and your hero.',url:'https://claude.ai/artifact/UHVmLYt8okmT3xunLfVhRk#quest',ext:1,c:'var(--train)',icon:['......x','.....x.','x...x..','.x.x...','..x....','.x.x...','x......']},
+ {key:'notes',name:'Notes',desc:'Quick notes that save as you type.',url:'#notes',c:'var(--water)',icon:['xxxxx..','x...xx.','x.....x','x.xxx.x','x.....x','x.xxx.x','xxxxxxx']},
+ {key:'recipes',name:'Recipe Book',desc:'Your recipes, with servings that scale.',url:'#recipes',c:'var(--fuel)',icon:['.x.x.x.','.x.x.x.','.......','xxxxxxx','x.....x','.x...x.','..xxx..']},
+ {key:'tv',name:'Cully TV',desc:'Only the creators you like to watch.',url:'#tv',c:'var(--heart)',icon:['.x...x.','..x.x..','xxxxxxx','x.....x','x.....x','x.....x','xxxxxxx']},
+ {key:'game',name:'Block Brawl',desc:'Clear rows to punch the monster.',url:'#game',c:'var(--xp)',icon:['xx.....','xx.....','xxxx...','xxxx.xx','..xx.xx','xxxxxxx','xxxxxxx']}
 ];
 const px=(rows,size,fill)=>{let s='';rows.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]!=='.')s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${fill[r[x]]||fill.x}"/>`;});return `<svg width="${rows[0].length*size}" height="${rows.length*size}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;};
-document.getElementById('apps').innerHTML=APPS.map(a=>`<a class="app" style="--c:${a.c}" href="${a.url}"${a.ext?' target="_blank" rel="noopener"':''}><span class="ico">${px(a.icon,9,{x:'#131726'})}</span><span><h2>${a.name}</h2><p>${a.desc}</p></span><span class="go">${a.ext?'Opens its own page ›':'Open ›'}</span></a>`).join('');
+document.getElementById('apps').innerHTML=APPS.map(a=>`<a class="app" style="--c:${a.c}" href="${a.url}"${a.ext?' target="_blank" rel="noopener"':''}><span class="ico">${px(a.icon,9,{x:'#131726'})}</span><span><h2>${a.name}</h2><p>${a.desc}</p></span><span class="go" data-stat="${a.key}">${a.ext?'Opens its own page ›':'Open ›'}</span></a>`).join('');
 const BUDDY=['....oooooo....','..oollllllloo..','.ollllllllllo.','olllwwllwwlllo','ollleellleello','ollllllllllllo','ollllllmmllllo','.ollllllllllo.','..oooooooooo..','...oo....oo...'];
 document.getElementById('buddy').innerHTML=px(BUDDY.map(r=>r.slice(0,14)),7,{o:'#1b1f2e',l:'#8691ff',w:'#ffffff',e:'#1b1f2e',m:'#f0717d',x:'#8691ff'});
 const h=new Date().getHours();
-document.getElementById('hi').textContent=h<5?'Up late, huh?':h<12?'Good morning!':h<17?'Good afternoon!':'Good evening!';
+const greet=h<5?'Hey, night owl':h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+document.getElementById('hi').textContent=greet+'!';
+(async()=>{try{const u=window.claude&&claude.use&&await claude.use('user');const me=u&&await u.me();const n=me&&me.name?String(me.name).trim().split(/\s+/)[0]:'';if(n)document.getElementById('hi').textContent=greet+', '+n+'!';}catch(e){}})();
+/* each app reports a one-line status for its button */
+const stats={};
+function setStat(k,t){stats[k]=t;const el=document.getElementById('apps').querySelector('[data-stat="'+k+'"]');if(el)el.textContent=t+' ›';}
+document.addEventListener('pb-stat',e=>{const d=e.detail||{};if(d.key&&d.text)setStat(d.key,String(d.text));});
+function trackerStat(){const lv=document.getElementById('lv'),st=document.getElementById('streak');if(!lv||!st||!document.getElementById('app'))return;const s=+st.textContent||0;setStat('tracker','Level '+lv.textContent+(s?' · '+s+'-day streak':''));}
+addEventListener('hashchange',()=>{if(!location.hash||location.hash==='#')trackerStat();});
+setTimeout(trackerStat,1500);setTimeout(trackerStat,5000);
 const lines=['Pick an app','Ready when you are','Let\'s go!','What\'s the plan?'];
 document.getElementById('bubble').textContent=lines[Math.floor(Math.random()*lines.length)];
 }
@@ -420,12 +431,15 @@ document.getElementById('bubble').textContent=lines[Math.floor(Math.random()*lin
 
 {
 const store=makeStore('notes');
+const stat=t=>document.dispatchEvent(new CustomEvent('pb-stat',{detail:{key:'notes',text:t}}));
+
 let loaded=false, notes=[], cur=null, q='', lastDel=null, toastT=null;
 const root=document.getElementById('v-notes'),$=s=>root.querySelector(s);
 const ago=t=>{const d=(Date.now()-t)/1000;if(d<60)return'just now';if(d<3600)return Math.floor(d/60)+' min ago';if(d<86400)return Math.floor(d/3600)+' h ago';return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:new Date(t).getFullYear()===new Date().getFullYear()?undefined:'numeric'});};
 const icon='<svg width="64" height="64" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect x="3" y="1" width="10" height="14" fill="var(--track)"/><rect x="4" y="2" width="8" height="12" fill="var(--panel)"/><rect x="5" y="4" width="6" height="1" fill="var(--water)"/><rect x="5" y="6" width="5" height="1" fill="var(--muted)"/><rect x="5" y="8" width="6" height="1" fill="var(--muted)"/><rect x="5" y="10" width="4" height="1" fill="var(--muted)"/></svg>';
 function sorted(){return notes.filter(n=>{if(!q)return true;const s=q.toLowerCase();return (n.title+' '+n.body).toLowerCase().includes(s);}).sort((a,b)=>(b.pin-a.pin)||(b.t-a.t));}
-function persist(){store.save({notes});}
+function persist(){store.save({notes});report();}
+function report(){stat(notes.length?notes.length+(notes.length===1?' note':' notes'):'Start a note');}
 function renderList(){
   const L=sorted();
   $('#list').innerHTML=L.length?L.map(n=>`<button class="item" role="listitem" data-id="${esc(n.id)}" aria-current="${n.id===cur}"><b>${n.pin?'<span class="pin">★</span>':''}${esc(n.title||'Untitled')}</b><span>${esc((n.body||'').split('\n').find(x=>x.trim())||'No text yet')}</span><small>${esc(ago(n.t))}</small></button>`).join(''):`<p class="note" style="padding:8px">${q?'No notes match.':'No notes yet.'}</p>`;
@@ -459,7 +473,7 @@ $('#undo').addEventListener('click',()=>{if(lastDel){notes.push(lastDel);cur=las
 render();
 store.load().then(r=>{
   const d=r.data;notes=(d&&Array.isArray(d.notes))?d.notes.filter(n=>n&&n.id).map(n=>({id:String(n.id),title:String(n.title||''),body:String(n.body||''),t:+n.t||Date.now(),pin:n.pin?1:0})):[];
-  loaded=true;
+  loaded=true;report();
   if(innerWidth>720&&notes.length&&!cur)cur=sorted()[0].id;
   $('#sync').textContent=r.where==='account'?'Notes are saved to your Claude account.':'Notes are saved in this browser only.';
   render();
@@ -470,6 +484,8 @@ store.load().then(r=>{
 
 {
 const store=makeStore('recipes');
+const stat=t=>document.dispatchEvent(new CustomEvent('pb-stat',{detail:{key:'recipes',text:t}}));
+
 const CATS=['Breakfast','Lunch','Dinner','Snack','Dessert','Drink'];
 let loaded=false, recipes=[], mode='list', cur=null, cat='All', q='', serves=null, ticks={}, done={}, lastDel=null, tT=null;
 const root=document.getElementById('v-recipes'),$=s=>root.querySelector(s);
@@ -484,7 +500,8 @@ const DISH={
  Drink:['...oooooooo.....','...owwwwwwo.....','...oaaaaaaooo...','...oaaaaaaoo.o..','...oaaaaaaoo.o..','...oaaaaaaooo...','...oaaaaaao.....','...oooooooo.....']
 };
 function dish(c,px){const r=DISH[c]||DISH.Dinner;let s='';r.forEach((row,y)=>{for(let x=0;x<row.length;x++){const ch=row[x];if(ch!=='.')s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${PAL[ch]}"/>`;}});return `<svg width="${16*px}" height="${8*px}" viewBox="0 0 16 8" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;}
-function persist(){store.save({recipes});}
+function persist(){store.save({recipes});report();}
+function report(){const f=recipes.filter(r=>r.fav).length;stat(recipes.length?recipes.length+(recipes.length===1?' recipe':' recipes')+(f?' · '+f+' ★':''):'Add your first recipe');}
 function toast(m){$('#toastTxt').textContent=m;$('#toast').hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$('#toast').hidden=true;},6000);}
 /* scale the leading quantity of an ingredient line: "2 cups", "1/2 tsp", "1 1/2 lb" */
 function scaleLine(line,f){
@@ -559,7 +576,7 @@ $('#view').addEventListener('submit',e=>{
 $('#undo').addEventListener('click',()=>{if(lastDel){recipes.push(lastDel);lastDel=null;persist();render();}$('#toast').hidden=true;});
 render();
 store.load().then(res=>{
-  const d=res.data;loaded=true;
+  const d=res.data;loaded=true;setTimeout(report,0);
   recipes=(d&&Array.isArray(d.recipes))?d.recipes.filter(r=>r&&r.id).map(r=>({id:String(r.id),name:String(r.name||'Untitled'),cat:CATS.includes(r.cat)?r.cat:'Dinner',time:String(r.time||''),serves:+r.serves||0,ing:(r.ing||[]).map(String),steps:(r.steps||[]).map(String),notes:String(r.notes||''),fav:r.fav?1:0})):[];
   $('#sync').textContent=res.where==='account'?'Recipes are saved to your Claude account.':'Recipes are saved in this browser only.';
   render();
@@ -570,6 +587,8 @@ store.load().then(res=>{
 
 {
 const W=9,H=16, store=makeStore('block-brawl');
+const stat=t=>document.dispatchEvent(new CustomEvent('pb-stat',{detail:{key:'game',text:t}}));
+
 const root=document.getElementById('v-game'),$=s=>root.querySelector(s);
 const COL=['','#8691ff','#5fcf9f','#ebbb5c','#f0717d','#ec8fc4','#55c3cb','#5aa9e6'];
 /* Original piece set: 2, 3 and 5 cell shapes (no four-cell pieces). */
@@ -601,7 +620,7 @@ function rot(c,d){return norm(c.map(([x,y])=>d>0?[-y,x]:[y,-x]));}
 function fits(c,x,y){return c.every(([a,b])=>{const X=a+x,Y=b+y;return X>=0&&X<W&&Y<H&&(Y<0||!grid[Y][X]);});}
 function setFoe(){const f=FOES[foeI%FOES.length];foeMax=6+lvl*4;foeHp=foeMax;$('#foe').className='foe px';$('#foe').innerHTML=svgSprite(f,6);$('#fName').textContent=(lvl>FOES.length?'Mega ':'')+f.n;drawHp();}
 function drawHp(){const n=Math.min(foeMax,20),on=Math.ceil(foeHp/foeMax*n);$('#hp').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<on?'':'off'}"></i>`).join('');$('#hp').setAttribute('aria-label',`Monster health ${foeHp} of ${foeMax}`);$('#fHpTxt').textContent=foeHp+' / '+foeMax;}
-function hud(){$('#score').textContent=score.toLocaleString();$('#lvl').textContent=lvl;$('#rows').textContent=rows;$('#best').textContent=best.toLocaleString();}
+function hud(){stat(best?'Best score '+best.toLocaleString():'Play');$('#score').textContent=score.toLocaleString();$('#lvl').textContent=lvl;$('#rows').textContent=rows;$('#best').textContent=best.toLocaleString();}
 function speed(){return Math.max(90,800*Math.pow(.84,lvl-1));}
 function spawn(){piece=make(nextId);nextId=rnd();drawNext();if(!fits(piece.cells,piece.x,piece.y))end();}
 function drawNext(){const p=make(nextId);p.cells=norm(SHAPES[nextId].c);const w=Math.max(...p.cells.map(c=>c[0]))+1,h=Math.max(...p.cells.map(c=>c[1]))+1;let s='';p.cells.forEach(([x,y])=>{s+=`<rect x="${x*10+1}" y="${y*10+1}" width="8" height="8" fill="${COL[p.col]}"/><rect x="${x*10+1}" y="${y*10+1}" width="8" height="2" fill="#ffffff55"/>`;});$('#next').innerHTML=`<svg width="${w*16}" height="${h*16}" viewBox="0 0 ${w*10} ${h*10}" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;}
@@ -654,6 +673,8 @@ store.load().then(r=>{best=(r.data&&+r.data.best)||0;hud();$('#sync').textConten
 
 {
 const store=makeStore('cully-tv');
+const stat=t=>document.dispatchEvent(new CustomEvent('pb-stat',{detail:{key:'tv',text:t}}));
+
 const root=document.getElementById('v-tv'),$=s=>root.querySelector(s);
 const PN={yt:'YouTube',tw:'Twitch',ot:'Link'};
 let loaded=false, list=[], later=[], ch=0, playing=null;
@@ -669,7 +690,8 @@ function chanEmbed(c){if(!WEB)return '';if(c.p==='tw'&&c.h)return 'https://playe
 function urlFor(c){if(c.url)return c.url;const h=c.h.replace(/^@/,'');return c.p==='yt'?'https://www.youtube.com/@'+encodeURIComponent(h)+'/videos':c.p==='tw'?'https://www.twitch.tv/'+encodeURIComponent(h):'';}
 function safe(u){return /^https:\/\//i.test(u)?u:'';}
 function ini(n){return n.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';}
-function persist(){store.save({list,later});}
+function persist(){store.save({list,later});report();}
+function report(){const l=later.filter(v=>!v.d).length;stat(list.length?list.length+(list.length===1?' channel':' channels')+(l?' · '+l+' to watch':''):'Add your first channel');}
 function screen(flip){
   const s=$('#screen');s.classList.toggle('playing',!!playing);
   if(playing){s.innerHTML='';const f=document.createElement('iframe');f.src=playing.src;f.title=playing.t;f.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';f.allowFullscreen=true;s.append(f);$('#watch').textContent='Stop';$('#watch').disabled=false;return;}
@@ -712,7 +734,7 @@ render();
 store.load().then(r=>{const d=r.data||{};loaded=true;
   list=Array.isArray(d.list)?d.list.filter(c=>c&&c.n).map(c=>({n:String(c.n).slice(0,40),p:PN[c.p]?c.p:'ot',h:String(c.h||''),url:safe(String(c.url||''))})):[];
   later=Array.isArray(d.later)?d.later.filter(v=>v&&safe(String(v.u||''))).map(v=>({u:String(v.u),t:String(v.t||''),d:v.d?1:0})):[];
-  $('#sync').textContent=r.where==='account'?'Your lineup is saved to your Claude account.':'Your lineup is saved in this browser only.';render();});
+  report();$('#sync').textContent=r.where==='account'?'Your lineup is saved to your Claude account.':'Your lineup is saved in this browser only.';render();});
 }
 
 {
@@ -728,5 +750,10 @@ function show(){
 }
 addEventListener('hashchange',show);show();
 }
+
+/* phones: swipe in from the left edge to go back to the hub */
+{let sx=null,sy=0;
+addEventListener('touchstart',e=>{const t=e.touches[0];sx=(t.clientX<28&&location.hash&&location.hash!=='#')?t.clientX:null;sy=t.clientY;},{passive:true});
+addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches[0];if(t.clientX-sx>80&&Math.abs(t.clientY-sy)<70)location.hash='';sx=null;},{passive:true});}
 </script>
 </body></html>
