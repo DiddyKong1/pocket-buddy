@@ -77,6 +77,23 @@ textarea.in{resize:vertical;line-height:1.5}
 .app:first-child{grid-column:1/-1;min-height:170px}
 .app:first-child .ico{width:104px;height:104px}
 .app .go b{font-weight:500}
+.wx{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 18px;background:linear-gradient(180deg,var(--wa,#24385a),var(--wb,#4b6488));color:#f3f0e6}
+.wx.day{--wa:#3d6fb0;--wb:#7fb3e0}.wx.night{--wa:#141733;--wb:#2e2850}.wx.wet{--wa:#2a3048;--wb:#4b5878}
+.wxic svg{display:block}
+.wxt{display:flex;align-items:flex-start;gap:4px}
+.wxt strong{font-family:var(--fd);font-weight:500;font-size:44px;line-height:1}
+.wxu{border:0;background:rgba(14,17,28,.35);color:#f3f0e6;font-family:var(--fd);font-size:14px;padding:2px 6px;cursor:pointer;min-height:28px}
+.wxmain span{font-family:var(--fd);font-size:17px}
+.wxside{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:13px;text-align:right}
+.wxcity{font-family:var(--fd);font-size:16px}
+.wxwhen{opacity:.75;font-size:12px}
+.wxset{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wxset .btn{background:rgba(14,17,28,.45);color:#f3f0e6}
+.wxform{display:flex;gap:6px;flex:1;min-width:200px}
+.wxform .in{background:rgba(14,17,28,.45);color:#f3f0e6;box-shadow:none;padding:6px 10px;font-size:15px}
+.wxerr{font-size:13px;color:#ffd45c}
+.wx+.today{margin-top:-18px}
+@media (max-width:560px){.wx{grid-template-columns:auto minmax(0,1fr)}.wxside{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:4px 12px;align-items:baseline;text-align:left}.wxt strong{font-size:36px}}
 .today{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:16px;align-items:center;padding:14px 18px;background:var(--panel);color:var(--ink);text-decoration:none}
 .today:hover{background:color-mix(in srgb,var(--train) 8%,var(--panel))}
 .today .tt{font-family:var(--fd);font-size:20px}
@@ -315,6 +332,12 @@ textarea.in{resize:vertical;line-height:1.5}
     <div><h1>Pocket Buddy</h1><p id="hi">Hello!</p></div>
     <span class="bubble" id="bubble">Pick an app</span>
   </header>
+  <section class="wx px" id="pbWx" hidden aria-label="Local weather">
+    <div class="wxic" id="wxIc" aria-hidden="true"></div>
+    <div class="wxmain"><div class="wxt"><strong id="wxTemp">–</strong><button class="wxu" id="wxUnit" type="button" aria-label="Switch between Fahrenheit and Celsius">°F</button></div><span id="wxDesc"></span></div>
+    <div class="wxside"><span id="wxHL"></span><span class="wxcity" id="wxCity"></span><span class="wxwhen" id="wxWhen"></span></div>
+    <div class="wxset" id="wxSet" hidden><button class="btn sm" type="button" id="wxGeo">Use my location</button><form id="wxForm" class="wxform"><input class="in" id="wxQ" placeholder="or type a city" aria-label="City" autocomplete="off"><button class="btn sm" type="submit">Set</button></form><span class="wxerr" id="wxErr" role="status"></span></div>
+  </section>
   <a class="today px" id="pbToday" href="#quest" hidden aria-label="Today's progress, opens the tracker">
     <span class="tt">Today</span>
     <span class="meter" style="--c:var(--train)"><span class="ml">Train</span><span class="mb"><i id="tTrain"></i></span><span class="mv" id="tTrainV"></span></span>
@@ -582,6 +605,50 @@ const stats={};
 function setStat(k,t){stats[k]=t;const el=document.getElementById('apps').querySelector('[data-stat="'+k+'"]');if(el)el.textContent=t+' ›';}
 document.addEventListener('pb-stat',e=>{const d=e.detail||{};if(d.key&&d.text)setStat(d.key,String(d.text));});
 function trackerStat(){const lv=document.getElementById('lv'),st=document.getElementById('streak');if(!lv||!st||!document.getElementById('app'))return;const s=+st.textContent||0;setStat('tracker','Level '+lv.textContent+(s?' · '+s+'-day streak':''));}
+
+/* ---------- weather ---------- */
+const WMO=c=>c===0?['Clear','sun']:c<=2?['Partly cloudy','part']:c===3?['Cloudy','cloud']:c<=48?['Foggy','fog']:c<=57?['Drizzle','rain']:c<=67?['Rain','rain']:c<=77?['Snow','snow']:c<=82?['Showers','rain']:c<=86?['Snow showers','snow']:['Thunderstorms','storm'];
+const WXI={sun:['....y.y.y....','.....yyy.....','..y.yyyyy.y..','...yyyyyyy...','.yyyyyyyyyyy.','...yyyyyyy...','..y.yyyyy.y..','.....yyy.....','....y.y.y....'],
+ moon:['.....mmm.....','...mmmm......','..mmmm.......','..mmm........','..mmm........','..mmmm.......','...mmmmm..m..','....mmmmmmm..','......mmm....'],
+ part:['..y..........','y.yyy........','.yyyyy.......','yyyyy.www....','.yyy.wwwwww..','..y.wwwwwwwww','...wwwwwwwwww','...wwwwwwwww.','.............'],
+ cloud:['.............','.....www.....','...wwwwwww...','..wwwwwwwww..','.wwwwwwwwwww.','wwwwwwwwwwwww','wwwwwwwwwwwww','.wwwwwwwwwww.','.............'],
+ fog:['.............','.wwwwwwwww...','.............','...wwwwwwwww.','.............','.wwwwwwwww...','.............','...wwwwwwwww.','.............'],
+ rain:['....wwww.....','..wwwwwwww...','.wwwwwwwwwww.','wwwwwwwwwwwww','.wwwwwwwwwww.','..b...b...b..','.b...b...b...','..b...b...b..','.b...b...b...'],
+ snow:['....wwww.....','..wwwwwwww...','.wwwwwwwwwww.','wwwwwwwwwwwww','.wwwwwwwwwww.','..s...s...s..','.....s...s...','..s...s...s..','.............'],
+ storm:['....gggg.....','..gggggggg...','.ggggggggggg.','ggggggggggggg','.ggggyyggggg.','.....yy......','....yy.......','...yyyyy.....','.....yy......']};
+const wxPal={y:'#ffd45c',w:'#eef1f8',b:'#5aa9e6',s:'#ffffff',g:'#8d94a3',m:'#f3f0e6'};
+let wxData=null,wxUnitF=true;try{wxUnitF=localStorage.getItem('pb-wx-unit')!=='C';}catch(e){}
+const wxRoot=document.getElementById('pbWx');
+function cToF(c){return c*9/5+32;}
+function tFmt(c){return Math.round(wxUnitF?cToF(c):c)+'°';}
+function ago(t){const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago';}
+function renderWx(){if(!wxData){return;}const d=wxData,[desc,ic0]=WMO(+d.code||0),night=d.isDay===0,ic=ic0==='sun'&&night?'moon':ic0;
+  wxRoot.hidden=false;wxRoot.className='wx px '+(ic0==='rain'||ic0==='storm'||ic0==='snow'?'wet':night?'night':'day');
+  document.getElementById('wxIc').innerHTML=px(WXI[ic],6,wxPal);
+  document.getElementById('wxTemp').textContent=tFmt(+d.temp);document.getElementById('wxUnit').textContent=wxUnitF?'°F':'°C';
+  document.getElementById('wxDesc').textContent=desc;
+  document.getElementById('wxHL').textContent=(d.hi!=null?'H '+tFmt(+d.hi)+'  L '+tFmt(+d.lo):'');
+  document.getElementById('wxCity').textContent=String(d.city||'');
+  document.getElementById('wxWhen').textContent=d.at?'Updated '+ago(+d.at):'';}
+document.getElementById('wxUnit').addEventListener('click',()=>{wxUnitF=!wxUnitF;try{localStorage.setItem('pb-wx-unit',wxUnitF?'F':'C');}catch(e){}renderWx();});
+/* On Claude, Claude keeps an owner-only document fresh. On the open web, the page asks Open-Meteo directly. */
+(async()=>{
+  let db=null;try{db=window.claude&&claude.use?await claude.use('db'):null;}catch(e){}
+  if(db&&window.PBT){try{db.doc('pbowner/weather').onSnapshot(s=>{if(s.exists){const d=s.data();wxData={city:d.city,temp:d.temp,code:d.code,isDay:d.isDay,hi:d.hi,lo:d.lo,at:Date.parse(d.updatedAt)||0};renderWx();}},()=>{});}catch(e){}return;}
+  if(window.PBT)return;
+  wxRoot.hidden=false;const set=document.getElementById('wxSet');
+  async function load(lat,lon,city){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto');const j=await r.json();
+    wxData={city,temp:j.current.temperature_2m,code:j.current.weather_code,isDay:j.current.is_day,hi:j.daily.temperature_2m_max[0],lo:j.daily.temperature_2m_min[0],at:Date.now()};set.hidden=true;renderWx();try{localStorage.setItem('pb-wx',JSON.stringify({lat,lon,city}));}catch(e){}}catch(e){document.getElementById('wxErr').textContent='Couldn\'t reach the weather service.';set.hidden=false;}}
+  let saved=null;try{saved=JSON.parse(localStorage.getItem('pb-wx')||'null');}catch(e){}
+  if(saved&&saved.lat!=null){load(saved.lat,saved.lon,saved.city);setInterval(()=>{if(!document.hidden)load(saved.lat,saved.lon,saved.city);},30*60000);}
+  else{set.hidden=false;document.getElementById('wxDesc').textContent='Set your location for local weather';}
+  document.getElementById('wxGeo').addEventListener('click',()=>{if(!navigator.geolocation){document.getElementById('wxErr').textContent='Location isn\'t available here. Type a city instead.';return;}
+    navigator.geolocation.getCurrentPosition(p=>{const la=+p.coords.latitude.toFixed(2),lo=+p.coords.longitude.toFixed(2);saved={lat:la,lon:lo,city:'Your location'};load(la,lo,'Your location');},()=>{document.getElementById('wxErr').textContent='Location was blocked. Type a city instead.';});});
+  document.getElementById('wxForm').addEventListener('submit',async e=>{e.preventDefault();const q=document.getElementById('wxQ').value.trim();if(!q)return;
+    try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(q));const j=await r.json();const g=j.results&&j.results[0];
+      if(!g){document.getElementById('wxErr').textContent='No city found by that name.';return;}saved={lat:g.latitude,lon:g.longitude,city:g.name+(g.admin1?', '+g.admin1:'')};load(saved.lat,saved.lon,saved.city);}catch(err){document.getElementById('wxErr').textContent='Couldn\'t reach the weather service.';}});
+  document.getElementById('wxCity').addEventListener('click',()=>{set.hidden=!set.hidden;});
+})();
 function meter(id,v,g,txt){const el=document.getElementById(id),r=g>0?Math.min(1,v/g):0;el.style.width=Math.round(r*100)+'%';el.closest('.meter').classList.toggle('done',r>=1);document.getElementById(id+'V').textContent=txt;}
 function renderToday(){let d=null;try{d=window.PBT&&PBT.today&&PBT.today();}catch(e){}const box=document.getElementById("pbToday");if(!d){box.hidden=true;return;}box.hidden=false;
   if(d.rest)meter('tTrain',1,1,'Rest day');else meter('tTrain',d.done,d.total||1,d.total?d.done+' / '+d.total+' sets':'No sets planned');
